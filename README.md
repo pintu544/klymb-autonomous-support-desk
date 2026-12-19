@@ -7,6 +7,7 @@ escalates anything sensitive, urgent, or low-confidence to a human queue — it 
 promises a refund or claims an action succeeded.
 
 - **Run / import the workflow:** https://cloud.xpectrum.dev/import/YU0wDhy24uKFeNZDIFHJPw
+  (this share link serves the pre-Nebius v1.0 — see "Nebius LLM branch" below for why)
 - **Workflow name in Xpectrum:** Klymb Autonomous Support Desk
 
 ## Workflow map
@@ -33,6 +34,37 @@ Structured output
 Routing queues: `billing`, `account-security`, `technical`, `registration`,
 `general-support`.
 
+### Nebius LLM branch (added 19 Dec 2026)
+
+Xpectrum's built-in platform LLM keys were invalid during the build, so an LLM
+classify/draft branch was added via an HTTP Request node calling Nebius Token
+Factory directly:
+
+```
+Form trigger ──┬─► Deterministic classify + policy function ─► structured output (final)
+               │
+               └─► HTTP Request → Nebius (api.tokenfactory.eu-south1.nebius.com,
+                   model zai-org/GLM-5.4) ─► Parse node
+```
+
+- The Nebius branch runs **in parallel**; the deterministic path remains the
+  workflow's final output and the fallback if the LLM call fails, so a judge run
+  can never break on the LLM.
+- Verified live 19 Dec 2026: Nebius returned **HTTP 200** on the duplicate-charge
+  seed case — urgency `high`, confidence `0.85`, `needsHuman=true`, sources
+  `BILL-01`/`BILL-02`, missing fields `transactionReference` + `registeredEmail`,
+  and no refund promised. (Deterministic path on the same input: urgency `urgent`,
+  confidence `0.95`, missing `[transactionReference]` — both escalate to billing
+  with `pending_review`.)
+- **Sharing caveat:** Xpectrum blocks sharing/importing a workflow that contains a
+  Bearer token in a header, so the public share/import link above still serves the
+  pre-Nebius v1.0 (deterministic-only). The Nebius branch exists in the live
+  workspace workflow but cannot be included in the shared copy.
+- **Key-handling caveat:** the Nebius API key sits in plain text in the HTTP node
+  header (and therefore in run logs); Xpectrum Constants offers no secret type to
+  hide it. The key value is not in this repo. Treat it as exposed to anyone with
+  workspace access and rotate it after judging.
+
 Fictional help centre embedded in the function: `BILL-01` refunds reviewed, never
 promised · `BILL-02` duplicate charges need `transactionReference`, stay pending ·
 `ACC-01` password reset self-serve · `ACC-02` deletion/email change → account-security
@@ -53,8 +85,10 @@ collect `errorMessage` + time · `HOW-01` how-to answers cite the article.
 
 ## Decisions and honest limits
 
-- **Deterministic, no LLM node.** Xpectrum's platform LLM keys were invalid during the
-  build window, so classification + policy run in one deterministic custom function.
+- **Deterministic final output, LLM in parallel.** Xpectrum's platform LLM keys were
+  invalid during the build window, so classification + policy run in one deterministic
+  custom function; a Nebius LLM branch (above) was added 19 Dec via HTTP node and
+  verified working, but the deterministic path stays the final output/fallback.
   Upside: every routing decision is reproducible and auditable; no hallucinated policy.
 - **No human-approval node** was available on the canvas, so the review branch outputs
   `destinationQueue` + `proposedActionStatus=pending_review` instead of pausing —
