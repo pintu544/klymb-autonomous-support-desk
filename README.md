@@ -7,7 +7,12 @@ escalates anything sensitive, urgent, or low-confidence to a human queue — it 
 promises a refund or claims an action succeeded.
 
 - **Run / import the workflow:** https://cloud.xpectrum.dev/import/YU0wDhy24uKFeNZDIFHJPw
-  (this share link serves the pre-Nebius v1.0 — see "Nebius LLM branch" below for why)
+  ⚠️ **Stale share (known, platform-blocked):** this link serves the pre-Nebius
+  v1.0 (deterministic-only). Xpectrum blocks sharing a workflow containing a
+  Bearer token, so the Nebius branch cannot be in the shared copy — it exists
+  only in the live workspace workflow. Judges importing this link get the
+  deterministic path, which is also the final output/fallback by design.
+  See "Nebius LLM branch" and "Key rotation plan" below.
 - **Workflow name in Xpectrum:** Klymb Autonomous Support Desk
 
 ## Workflow map
@@ -97,6 +102,22 @@ collect `errorMessage` + time · `HOW-01` how-to answers cite the article.
 - KB is fictional and embedded in the function (no external knowledge-base connector);
   no article match → lower confidence, never invented policy.
 - Credit used during build/test: $10.00 → $7.85 remaining.
+
+## Key rotation plan (Nebius)
+
+The Nebius key is plain text in the Xpectrum HTTP node header and appears in
+run logs — treat it as exposed to anyone with workspace/log access. It is not
+in this repo, and must never be pasted into chat, screenshots, or issues.
+
+1. **After judging ends:** revoke/rotate the key in the Nebius console first,
+   then update the Xpectrum HTTP node header with the new key (or delete the
+   Nebius branch if the workflow is retired).
+2. Re-run one seed case (duplicate-charge) and confirm HTTP 200 + escalation
+   output before calling rotation done.
+3. Do not re-share/export the workflow while a live Bearer token is in a
+   header; if a fresh share link is ever needed, remove the token first,
+   share the deterministic copy, then re-add the branch in the workspace only.
+4. Check remaining Nebius credit at rotation time ($7.85 of $10 at build).
 
 ## Pre-built disclosure
 
