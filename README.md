@@ -1,5 +1,7 @@
 # Klymb Autonomous Support Desk
 
+**Demo video:** https://youtu.be/XKV4LlHBvAY
+
 Problem 1 — The Autonomous Support Desk, Klymb AI Hackathon 2026 (Xpectrum Workflows track).
 
 A support-ticket workflow that classifies, cites an approved fictional help centre, and
